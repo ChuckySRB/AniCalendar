@@ -6,6 +6,7 @@ const PORT = Number(process.env.ANICALENDAR_PORT) || 7843;
 const HOST = process.env.ANICALENDAR_HOST || "0.0.0.0";
 const ROOT = import.meta.dir;
 const LINKS_FILE = join(ROOT, "streaming_links.json");
+const SETTINGS_FILE = join(ROOT, "dashboard_settings.json");
 
 const ROUTES = {
   "/": "anicalendar_dashboard.html",
@@ -40,6 +41,13 @@ async function ensureLinksFile() {
   }
 }
 
+async function ensureSettingsFile() {
+  if (!existsSync(SETTINGS_FILE)) {
+    await mkdir(dirname(SETTINGS_FILE), { recursive: true });
+    await writeFile(SETTINGS_FILE, '{"streamingBaseUrl":""}\n', "utf8");
+  }
+}
+
 async function readLinks() {
   await ensureLinksFile();
   const raw = await Bun.file(LINKS_FILE).text();
@@ -58,6 +66,27 @@ async function writeLinks(data) {
   const serialized = JSON.stringify(data, null, 2) + "\n";
   await writeFile(LINKS_FILE, serialized, "utf8");
   return serialized;
+}
+
+async function readSettings() {
+  await ensureSettingsFile();
+  const raw = await Bun.file(SETTINGS_FILE).text();
+  try {
+    const parsed = JSON.parse(raw);
+    return {
+      streamingBaseUrl: typeof parsed?.streamingBaseUrl === "string" ? parsed.streamingBaseUrl : "",
+    };
+  } catch {
+    return { streamingBaseUrl: "" };
+  }
+}
+
+async function writeSettings(data) {
+  const settings = {
+    streamingBaseUrl: typeof data?.streamingBaseUrl === "string" ? data.streamingBaseUrl : "",
+  };
+  await writeFile(SETTINGS_FILE, JSON.stringify(settings, null, 2) + "\n", "utf8");
+  return settings;
 }
 
 function jsonResponse(body, init = {}) {
@@ -140,6 +169,37 @@ async function handleLinksEntry(req, id) {
   return textResponse("Method Not Allowed", 405);
 }
 
+async function handleSettings(req) {
+  if (req.method === "GET") {
+    return jsonResponse(await readSettings());
+  }
+
+  if (req.method === "PUT") {
+    let payload;
+    try {
+      payload = await req.json();
+    } catch (err) {
+      return textResponse(`Invalid JSON: ${err.message}`, 400);
+    }
+
+    const streamingBaseUrl = typeof payload?.streamingBaseUrl === "string"
+      ? payload.streamingBaseUrl.trim().replace(/\/+$/, "")
+      : "";
+    if (streamingBaseUrl) {
+      try {
+        const parsedUrl = new URL(streamingBaseUrl);
+        if (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:") throw new Error();
+      } catch {
+        return textResponse("Streaming base URL must be an absolute HTTP or HTTPS URL.", 400);
+      }
+    }
+
+    return jsonResponse(await writeSettings({ streamingBaseUrl }));
+  }
+
+  return textResponse("Method Not Allowed", 405);
+}
+
 async function handleStatic(urlPath) {
   const filePath = resolveStaticPath(urlPath);
   if (!filePath) return null;
@@ -172,7 +232,7 @@ async function handleRoute(routePath) {
   });
 }
 
-await ensureLinksFile();
+await Promise.all([ensureLinksFile(), ensureSettingsFile()]);
 
 Bun.serve({
   port: PORT,
@@ -188,6 +248,9 @@ Bun.serve({
     if (pathname.startsWith("/api/links/")) {
       const id = decodeURIComponent(pathname.slice("/api/links/".length));
       return handleLinksEntry(req, id);
+    }
+    if (pathname === "/api/settings") {
+      return handleSettings(req);
     }
 
     if (req.method !== "GET" && req.method !== "HEAD") {
@@ -212,3 +275,4 @@ console.log(`AniCalendar listening on http://${HOST}:${PORT}`);
 console.log(`  Dashboard: http://${HOST}:${PORT}/`);
 console.log(`  Links editor: http://${HOST}:${PORT}/links`);
 console.log(`  Data file: ${LINKS_FILE}`);
+console.log(`  Settings file: ${SETTINGS_FILE}`);
