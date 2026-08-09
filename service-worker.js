@@ -1,4 +1,4 @@
-const CACHE_VERSION = "anicalendar-v1";
+const CACHE_VERSION = "anicalendar-v2";
 const PRECACHE_URLS = [
   "/",
   "/links",

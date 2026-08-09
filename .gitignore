@@ -5,6 +5,7 @@ token.json
 
 # AniCalendar dashboard runtime data (personal streaming links)
 streaming_links.json
+dashboard_settings.json
 
 
 
