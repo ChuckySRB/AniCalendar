@@ -1,22 +1,31 @@
 import { existsSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join, normalize, resolve, sep } from "node:path";
+import { mangaStore } from "./manga-store.js";
+import { validateState } from "./manga-model.js";
 
 const PORT = Number(process.env.ANICALENDAR_PORT) || 7843;
 const HOST = process.env.ANICALENDAR_HOST || "0.0.0.0";
 const ROOT = import.meta.dir;
-const LINKS_FILE = join(ROOT, "streaming_links.json");
-const SETTINGS_FILE = join(ROOT, "dashboard_settings.json");
+const DATA_ROOT = resolve(process.env.ANICALENDAR_DATA_DIR || ROOT);
+const LINKS_FILE = join(DATA_ROOT, "streaming_links.json");
+const SETTINGS_FILE = join(DATA_ROOT, "dashboard_settings.json");
+const manga = mangaStore(join(DATA_ROOT, "manga_calendar.json"));
 
 const ROUTES = {
   "/": "anicalendar_dashboard.html",
   "/dashboard": "anicalendar_dashboard.html",
   "/links": "streaming_links.html",
+  "/manga": "manga_dashboard.html",
 };
 
 const STATIC_ALLOWLIST = new Set([
   "/anicalendar_dashboard.html",
   "/streaming_links.html",
+  "/manga_dashboard.html",
+  "/manga.js",
+  "/manga.css",
+  "/manga-model.js",
   "/manifest.webmanifest",
   "/service-worker.js",
 ]);
@@ -200,6 +209,29 @@ async function handleSettings(req) {
   return textResponse("Method Not Allowed", 405);
 }
 
+async function handleManga(req) {
+  if (req.method === "GET") return jsonResponse(await manga.read());
+  if (req.method !== "PUT") {
+    return jsonResponse({ error: "Method Not Allowed" }, { status: 405, headers: { Allow: "GET, PUT" } });
+  }
+  const raw = await req.text();
+  if (Buffer.byteLength(raw) > 8 * 1024 * 1024) {
+    return jsonResponse({ error: "Manga data exceeds 8 MB." }, { status: 413 });
+  }
+  let payload;
+  try {
+    payload = validateState(JSON.parse(raw));
+  } catch (error) {
+    return jsonResponse({ error: error.message }, { status: 400 });
+  }
+  try {
+    return jsonResponse(await manga.update(payload));
+  } catch (error) {
+    if (error.status === 409) return jsonResponse({ error: error.message }, { status: 409 });
+    throw error;
+  }
+}
+
 async function handleStatic(urlPath) {
   const filePath = resolveStaticPath(urlPath);
   if (!filePath) return null;
@@ -251,6 +283,9 @@ Bun.serve({
     }
     if (pathname === "/api/settings") {
       return handleSettings(req);
+    }
+    if (pathname === "/api/manga") {
+      return handleManga(req);
     }
 
     if (req.method !== "GET" && req.method !== "HEAD") {

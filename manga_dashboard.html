@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0b0f19" />
+    <title>MangaCalendar · Your reading arc</title>
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icons/icon-192.png" />
+    <link rel="stylesheet" href="/manga.css" />
+    <script type="module" src="/manga.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="header-row">
+        <a class="brand" href="/manga"
+          ><span class="logo">M</span>MangaCalendar</a
+        >
+        <div class="header-controls">
+          <form id="userForm">
+            <label class="sr-only" for="username">AniList username</label
+            ><input
+              id="username"
+              placeholder="AniList username"
+              maxlength="100"
+              required
+            /><button type="submit" class="subtle">Set user</button>
+          </form>
+          <label class="year-control"
+            >Year
+            <input
+              id="yearInput"
+              type="number"
+              min="1900"
+              max="2200"
+              aria-label="Reading year"
+          /></label>
+          <button id="reload" class="subtle" title="Reload shared progress">
+            ↻ Reload
+          </button>
+        </div>
+      </div>
+      <nav class="app-tabs" aria-label="Applications">
+        <a href="/">AniCalendar</a
+        ><a href="/manga" aria-current="page">MangaCalendar</a>
+      </nav>
+    </header>
+    <main id="app" aria-busy="true">
+      <div class="page-intro">
+        <div>
+          <p class="eyebrow">ONE VOLUME AT A TIME</p>
+          <h1>Your next reading arc<span>.</span></h1>
+          <p class="muted">
+            A year of stories. A weekly rhythm that moves with you.
+          </p>
+        </div>
+        <button id="editGoal" class="subtle">✦ Edit yearly goal</button>
+      </div>
+      <div id="notice" role="status" aria-live="polite" hidden></div>
+      <div id="loading" class="empty">Loading your reading year…</div>
+      <div id="content" hidden>
+        <section class="hero panel" aria-labelledby="goalHeading">
+          <div class="hero-top">
+            <div>
+              <p class="eyebrow" id="goalHeading">
+                YEAR QUEST · <span id="goalYear"></span>
+              </p>
+              <div class="goal-number">
+                <strong id="readTotal">0</strong
+                ><span>/ <span id="goalTotal">80</span> volumes</span>
+              </div>
+            </div>
+            <div class="rank" id="rank">THE FIRST CHAPTER</div>
+          </div>
+          <div
+            id="goalBar"
+            class="xp-track"
+            role="progressbar"
+            aria-label="Yearly volume goal"
+            aria-valuemin="0"
+          >
+            <div id="xpFill" class="xp-fill"></div>
+            <div class="xp-ticks" aria-hidden="true"></div>
+          </div>
+          <div class="hero-bottom">
+            <span id="goalCaption"></span><span id="progressPercent"></span>
+          </div>
+          <div class="stats">
+            <div>
+              <span class="stat-label">YOUR READING TEMPO</span>
+              <div class="stat-value">
+                <strong id="pace">0</strong><span>vol / week</span>
+              </div>
+              <small id="paceNote"></small>
+            </div>
+            <div>
+              <span class="stat-label">WEEKS TO GO</span>
+              <div class="stat-value">
+                <strong id="weeksLeft">0</strong><span>this year</span>
+              </div>
+              <small>Including the current week</small>
+            </div>
+            <div>
+              <span class="stat-label">IN YOUR QUEUE</span>
+              <div class="stat-value">
+                <strong id="queueVolumes">0</strong><span>unread volumes</span>
+              </div>
+              <small id="queueNote"></small>
+            </div>
+            <div>
+              <span class="stat-label">THIS WEEK</span>
+              <div class="stat-value">
+                <strong id="weekRead">0</strong
+                ><span id="weekTarget">/ 0 volumes</span>
+              </div>
+              <small id="weekNote"></small>
+            </div>
+          </div>
+        </section>
+        <section class="panel year-panel" aria-labelledby="yearHeading">
+          <div class="section-top">
+            <div>
+              <p class="eyebrow">THE BIG PICTURE</p>
+              <h2 id="yearHeading">Your year in volumes</h2>
+            </div>
+            <button id="currentWeek" class="subtle">Jump to this week ↗</button>
+          </div>
+          <div class="heatmap-caption">
+            <span id="yearRange"></span
+            ><span>Each square is one Monday–Sunday week</span>
+          </div>
+          <div
+            id="heatmap"
+            class="heatmap"
+            aria-label="Weeks of the reading year"
+          ></div>
+          <div class="legend">
+            <span><i class="unknown"></i>No records</span
+            ><span><i class="zero"></i>0 read</span
+            ><span><i class="partial"></i>Below target</span
+            ><span><i class="met"></i>Target met / exceeded</span
+            ><span><i class="future"></i>Upcoming</span>
+          </div>
+        </section>
+        <section class="panel week-panel" aria-labelledby="weekHeading">
+          <div class="section-top">
+            <div>
+              <p class="eyebrow" id="weekEyebrow">YOUR WEEKLY CHAPTER</p>
+              <h2 id="weekHeading"></h2>
+              <p class="muted" id="weekSummary"></p>
+            </div>
+            <div class="week-actions">
+              <button
+                id="previousWeek"
+                class="subtle"
+                aria-label="Previous week"
+              >
+                ←</button
+              ><button id="nextWeek" class="subtle" aria-label="Next week">
+                →</button
+              ><button id="recordZero" class="subtle">Record 0 volumes</button>
+            </div>
+          </div>
+          <div id="weekVolumes" class="volume-grid"></div>
+          <div id="weekEmpty" class="empty" hidden></div>
+          <div id="unassigned" class="unassigned" hidden></div>
+        </section>
+        <section class="panel queue-panel" aria-labelledby="queueHeading">
+          <div class="section-top">
+            <div>
+              <p class="eyebrow">WHAT’S NEXT</p>
+              <h2 id="queueHeading">
+                Your reading queue <span id="queueCount" class="count"></span>
+              </h2>
+              <p class="muted">
+                Read left to right. Drag to change the order; your completed
+                volumes stay with their manga.
+              </p>
+            </div>
+            <button id="addManga" class="primary">＋ Add manga</button>
+          </div>
+          <div id="queue" class="queue"></div>
+          <div id="queueEmpty" class="empty" hidden>
+            <span class="empty-symbol">▤</span>
+            <h3>Every arc starts with a first volume.</h3>
+            <p>
+              Add manga from your AniList library to build your weekly reading
+              plan.
+            </p>
+            <button id="emptyAdd" class="primary">Find your next manga</button>
+          </div>
+        </section>
+        <section class="panel history-panel" aria-labelledby="historyHeading">
+          <div class="section-top">
+            <div>
+              <p class="eyebrow">YOUR COLLECTION OF MOMENTS</p>
+              <h2 id="historyHeading">Reading history</h2>
+            </div>
+            <span class="muted" id="historyCount"></span>
+          </div>
+          <div id="history"></div>
+        </section>
+      </div>
+    </main>
+    <footer>
+      MangaCalendar · Progress saved on this server, shared across your devices.
+      <a href="https://anilist.co" target="_blank" rel="noopener noreferrer"
+        >Manga data by AniList ↗</a
+      >
+    </footer>
+
+    <dialog id="goalDialog">
+      <form id="goalForm">
+        <div class="dialog-top">
+          <div>
+            <p class="eyebrow">SET YOUR YEAR QUEST</p>
+            <h2>Your reading goal</h2>
+          </div>
+          <button
+            type="button"
+            data-close
+            class="icon-button"
+            aria-label="Close"
+          >
+            ✕
+          </button>
+        </div>
+        <p class="muted">
+          Start wherever you are. Earlier weeks won’t be filled with invented
+          reading records.
+        </p>
+        <label
+          >Yearly volume goal<input
+            id="goalInput"
+            type="number"
+            min="1"
+            max="100000"
+            required /></label
+        ><label
+          >Total volumes read this year<input
+            id="annualProgress"
+            type="number"
+            min="0"
+            max="100000"
+            required
+        /></label>
+        <p class="field-help" id="baselineHelp"></p>
+        <p class="form-error" id="goalError" role="alert"></p>
+        <div class="dialog-actions">
+          <button type="button" data-close class="subtle">Cancel</button
+          ><button class="primary" type="submit">Save yearly goal</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="mangaDialog" class="manga-dialog">
+      <div class="dialog-top">
+        <div>
+          <p class="eyebrow" id="pickerEyebrow">BUILD YOUR NEXT ARC</p>
+          <h2 id="pickerHeading">Add from AniList</h2>
+        </div>
+        <button type="button" data-close class="icon-button" aria-label="Close">
+          ✕
+        </button>
+      </div>
+      <div id="picker">
+        <p class="muted" id="pickerUser"></p>
+        <label class="search-label"
+          ><span class="sr-only">Search your manga library</span
+          ><input
+            id="mangaSearch"
+            type="search"
+            placeholder="Search your manga library…"
+        /></label>
+        <div id="pickerStatus" role="status" class="muted"></div>
+        <button id="retryLibrary" class="subtle" hidden>
+          Retry loading library
+        </button>
+        <div id="mangaResults" class="manga-results"></div>
+      </div>
+      <form id="mangaForm" hidden>
+        <button type="button" id="backToLibrary" class="text-button">
+          ← Back to your library
+        </button>
+        <div id="selectedManga" class="selected-manga"></div>
+        <div class="form-columns">
+          <label
+            >Total manga volumes<input
+              id="totalVolumes"
+              type="number"
+              min="1"
+              max="10000"
+              required /></label
+          ><label
+            >Already completed before tracking<input
+              id="priorVolumes"
+              type="number"
+              min="0"
+              max="10000"
+              required
+          /></label>
+        </div>
+        <p class="field-help">
+          Set the number of collected volumes you plan to read, including for
+          ongoing series. Already completed volumes start at volume 1 and won’t
+          be added to your yearly count. Set that count separately in your
+          yearly goal.
+        </p>
+        <p class="field-help" id="editProgressHelp"></p>
+        <p id="mangaError" class="form-error" role="alert"></p>
+        <div class="dialog-actions">
+          <button type="button" data-close class="subtle">Cancel</button
+          ><button class="primary" type="submit" id="saveManga">
+            Add to reading queue
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="logDialog">
+      <form id="logForm">
+        <div class="dialog-top">
+          <div>
+            <p class="eyebrow">ANOTHER VOLUME, ANOTHER WORLD</p>
+            <h2 id="logHeading">Volume complete</h2>
+          </div>
+          <button
+            type="button"
+            data-close
+            class="icon-button"
+            aria-label="Close"
+          >
+            ✕
+          </button>
+        </div>
+        <div id="logManga" class="selected-manga"></div>
+        <label
+          >Which week did you read it?<select id="logWeek" required></select
+        ></label>
+        <p class="field-help">
+          Defaults to the current week. Past weeks are available for catching up
+          on your reading records.
+        </p>
+        <p id="logError" class="form-error" role="alert"></p>
+        <div class="dialog-actions">
+          <button id="undoLog" type="button" class="danger" hidden>
+            Mark unread</button
+          ><button type="button" data-close class="subtle">Cancel</button
+          ><button class="primary" type="submit" id="saveLog">
+            ✓ Mark as read
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="confirmDialog">
+      <form method="dialog">
+        <div class="dialog-top">
+          <h2 id="confirmHeading">Remove from queue?</h2>
+        </div>
+        <p id="confirmText" class="muted"></p>
+        <div class="dialog-actions">
+          <button value="cancel" class="subtle">Cancel</button
+          ><button value="remove" class="danger">Remove from queue</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>

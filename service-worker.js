@@ -1,7 +1,11 @@
-const CACHE_VERSION = "anicalendar-v2";
+const CACHE_VERSION = "anicalendar-v3";
 const PRECACHE_URLS = [
   "/",
   "/links",
+  "/manga",
+  "/manga.css",
+  "/manga.js",
+  "/manga-model.js",
   "/manifest.webmanifest",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
@@ -56,6 +60,20 @@ self.addEventListener("fetch", (event) => {
           return resp;
         })
         .catch(() => caches.match(request).then((cached) => cached || caches.match("/"))),
+    );
+    return;
+  }
+
+  // App code: revalidate so a server update reaches installed apps too.
+  if (["/manga.js", "/manga.css", "/manga-model.js"].includes(url.pathname)) {
+    event.respondWith(
+      fetch(request).then((response) => {
+        if (response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE_VERSION).then(cache => cache.put(request, copy)).catch(() => {});
+        }
+        return response;
+      }).catch(() => caches.match(request)),
     );
     return;
   }
