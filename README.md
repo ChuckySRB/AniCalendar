@@ -135,3 +135,28 @@ With the server running:
 ## 📜 License
 
 Distributed under the **MIT License**. See `LICENSE` for more information.
+
+### MangaCalendar · Yearly reading planner
+
+Open `/manga`, or switch between **AniCalendar** and **MangaCalendar** using the application tabs.
+
+1. **Edit yearly goal**: set your annual volume target and the total number already read this year (for example, 30 / 80). This total includes individually logged volumes; older progress stays unassigned to a week.
+2. **Set user**, then **Add manga**: browse and search your public AniList manga library. Choose a title, adjust its total volume count, and enter how many sequential volumes you completed before tracking. Unknown or ongoing volume counts can be entered manually. These initial manga completions do not increase your annual total.
+3. Your queue reads **left to right**. Drag cards (use their handles on touch screens), or use the left/right buttons. Each title keeps its own progress, including individually completed volumes. For example, moving a 0/5 title ahead of a 6/10 title schedules volumes 1–5 of the new first title, then volumes 7–10 of the other title.
+4. Inspect any week in the yearly grid. Click a volume to mark it read, with the current week selected by default, or choose a past week. Use **Reading history → Edit / undo** to correct its week or mark it unread. **Log volume** on a queue card also lets you record reading ahead of the plan.
+
+The plan spreads remaining volumes across the current and remaining Monday–Sunday weeks, including partial weeks at the beginning/end of the year. It uses the higher of the annual goal’s remaining volumes and the queue’s unread volumes so the full queue fits. Both goal pace and queue pace are shown. An undersized queue leaves visible unassigned reading slots. Completing a volume reduces the remaining workload; missed work rolls forward automatically as weeks pass. Past weekly plans stay available for inspection.
+
+Weekly colors: **green** means the weekly target was met or exceeded; **yellow** means some volumes were read below the target; **red** means zero read during a tracked week; **gray** means no records before tracking began. Future weeks have a dark outline. You can explicitly record a zero-volume past week without inventing history for other weeks.
+
+Each year has its own goal, queue, initial manga progress, and reading history. Removing manga from a queue preserves completed-volume history. AniList is only queried for public metadata and the manga library; reading records are never sent to AniList.
+
+Personal data is saved in `manga_calendar.json` beside the server and is shared across devices on your LAN. It is gitignored; back it up along with the other runtime JSON files. Writes are atomic and stale-device edits are rejected with a reload message instead of overwriting newer progress. Use **Reload** to fetch changes made on another device.
+
+After updating server code, restart the running server (for the system service: `sudo systemctl restart anicalendar`). Refresh browser pages to load the updated app. To store all runtime data elsewhere, set `ANICALENDAR_DATA_DIR=/path/to/data` before starting the server.
+
+Run planner and persistence checks with:
+
+```bash
+bun test
+```

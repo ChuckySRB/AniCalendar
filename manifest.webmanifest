@@ -1,7 +1,7 @@
 {
   "name": "AniCalendar",
   "short_name": "AniCalendar",
-  "description": "Weekly anime catch-up dashboard backed by your AniList.",
+  "description": "Your anime schedule and yearly manga reading quests, backed by your AniList.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -29,6 +29,11 @@
     }
   ],
   "shortcuts": [
+    {
+      "name": "MangaCalendar",
+      "short_name": "Manga",
+      "url": "/manga"
+    },
     {
       "name": "Streaming Links Editor",
       "short_name": "Links",

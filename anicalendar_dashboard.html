@@ -113,6 +113,11 @@
 
     .nav-link:hover { border-color: #3e73be; }
 
+    .app-tabs { display: flex; gap: 4px; margin-top: 12px; }
+    .app-tabs a { padding: 9px 16px; border-radius: 9px; text-decoration: none; color: var(--muted); font-weight: 600; font-size: .9rem; }
+    .app-tabs a[aria-current] { background: #22385e; color: #c5ddff; }
+    .app-tabs a:hover { background: var(--panel-2); color: var(--text); }
+
     .stream-mode {
       display: inline-flex;
       align-items: center;
@@ -460,6 +465,10 @@
         <button id="nextWeekBtn" aria-label="Next week">→</button>
       </div>
     </div>
+    <nav class="app-tabs" aria-label="Applications">
+      <a href="/" aria-current="page">AniCalendar</a>
+      <a href="/manga">MangaCalendar</a>
+    </nav>
   </header>
 
   <main>
